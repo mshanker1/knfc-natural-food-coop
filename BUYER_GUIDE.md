@@ -24,12 +24,12 @@ The only files you ever edit are the four below. Each lives in the **KNFC Websit
 
 | File | Controls | When to update | Columns to fill in |
 |------|----------|----------------|--------------------|
-| **sales.csv** | Monthly sales on the Products page | Monthly (or whenever a sale starts/ends) | Item, Sale Price, Active (yes/no) |
+| **sales.csv** | Monthly sales on the Products page | Monthly (or whenever a sale starts/ends) | Item, Sale Price, Start_Date, End_Date |
 | **announcements.csv** | Banners on the homepage | Whenever there's news | Title, Body, Date, Category, Active (yes/no) |
 | **highlights.csv** | Staff picks on the Products page | Monthly | Department, Item_Name, Description, Why_We_Love_It, Active (yes/no) |
 | **education.csv** | Articles in the "Learn" section | As needed | Title, Content, Category, Active (yes/no) |
 
-**The golden rule:** set a row's `Active` column to **no** to hide it, **yes** to show it. You never need to delete rows — just switch the flag.
+**The golden rule:** set a row's `Active` column to **no** to hide it, **yes** to show it. You never need to delete rows — just switch the flag. **Exception: sales.** Sales go by their `Start_Date` and `End_Date` instead, so there is no flag to switch — see the sales section.
 
 **How to update any file (3 steps):**
 1. Download the file from the Google Drive folder
@@ -108,7 +108,7 @@ If "Manage versions" isn't available:
 
 ### 1. sales.csv
 
-One row per sale item. Only rows with `Active = yes` appear on the website. Update this monthly (or whenever a sale starts or ends).
+One row per sale item. A sale shows on the website from its `Start_Date` through its `End_Date` (including that last day) and disappears by itself the next day. Update this monthly (or whenever a new sale is planned).
 
 **Columns (in this order):**
 
@@ -120,11 +120,11 @@ One row per sale item. Only rows with `Active = yes` appear on the website. Upda
 | Regular_Price | Optional | Text, shown as typed | $4.69 |
 | Start_Date | Optional | YYYY-MM-DD | 2026-06-15 |
 | End_Date | Optional | YYYY-MM-DD | 2026-06-21 |
-| Active | Required | yes or no | yes |
+| Active | Optional | leave blank, or `no` to hide it early | (blank) |
 
 **Tips:**
 - Add one row per sale item — there is no limit on how many active rows you can have
-- Set `Active` to `no` when a sale ends — no need to delete the row. A sale does **not** switch off by itself on its `End_Date`
+- You do **not** need to switch a sale off when it ends — it drops off the website the day after its `End_Date`. Set `Active` to `no` only to pull a sale *before* its end date. Write dates like `June 30 2026` or `2026-06-30`. A sale with a `Start_Date` in the future stays hidden until that day.
 - Prices appear exactly as typed, so include the `$`
 - `Regular_Price` is optional but useful — it shows crossed out next to the sale price
 - Dates are optional but help staff remember when sales started/ended
@@ -186,8 +186,8 @@ One row per sale item. Only rows with `Active = yes` appear on the website. Upda
 ### Update the monthly sales
 
 1. Download `sales.csv` and open in Excel
-2. Set last month's items to `Active = no`
-3. Add a new row for each sale item: Item name, Description, Sale_Price, Regular_Price, dates, `Active = yes`
+2. Last month's items drop off by themselves after their `End_Date` — you can leave the old rows or delete them
+3. Add a new row for each sale item: Item name, Description, Sale_Price, Regular_Price, Start_Date and End_Date (leave Active blank)
 4. Save as CSV → upload to Google Drive via Manage versions
 
 ### Post an announcement

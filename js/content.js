@@ -43,7 +43,10 @@
  * ============
  * Edit sales.csv — one row per sale item. Columns:
  *   Item | Description | Sale_Price | Regular_Price | Start_Date | End_Date | Active
- * Set Active = "yes" to show, "no" to hide. Upload to your Google Drive folder.
+ * The dates decide what shows: a sale appears from its Start_Date through its
+ * End_Date (inclusive) and drops off by itself the next day. Leave Active blank
+ * (or "yes"). Set Active = "no" only to pull a sale early. Upload to your Google
+ * Drive folder.
  */
 
 // ============================================
@@ -201,8 +204,46 @@ async function loadAnnouncements() {
 // CSV columns: Item | Description | Sale_Price | Regular_Price | Start_Date | End_Date | Active
 //
 // To update sales: edit sales.csv and upload to your Google Drive folder.
-// Add one row per sale item. Set Active to "yes" to show, "no" to hide.
+// Add one row per sale item. Shown automatically from Start_Date through
+// End_Date; Active = "no" hides one early. See isSaleLive() below.
 // ============================================
+
+// A sale's dates are typed by people ("June 30 2026", "6/30/2026", "2026-06-30"),
+// so read them leniently. Returns midnight local time, or null if it isn't a date.
+function parseSaleDate(text) {
+    const t = String(text || '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim()
+        .replace(/(\d)(st|nd|rd|th)\b/i, '$1');
+    if (!t) return null;
+    const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+    let y, m, d, x;
+    if ((x = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t))) { y = +x[1]; m = +x[2] - 1; d = +x[3]; }
+    else if ((x = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(t))) { m = +x[1] - 1; d = +x[2]; y = +x[3] < 100 ? 2000 + +x[3] : +x[3]; }
+    else if ((x = /^([A-Za-z]{3,9})\.? (\d{1,2}) (\d{4})$/.exec(t))) { m = months.indexOf(x[1].slice(0, 3).toLowerCase()); d = +x[2]; y = +x[3]; }
+    else if ((x = /^(\d{1,2}) ([A-Za-z]{3,9})\.? (\d{4})$/.exec(t))) { d = +x[1]; m = months.indexOf(x[2].slice(0, 3).toLowerCase()); y = +x[3]; }
+    else return null;
+    const date = new Date(y, m, d);
+    return (m < 0 || m > 11 || date.getMonth() !== m || date.getDate() !== d) ? null : date;
+}
+
+// Is this sale on right now? The dates decide, so a finished sale drops off by
+// itself the day after its End_Date, and a future one waits for its Start_Date.
+// Active = "no" is still an off switch for pulling a sale early. Anything else
+// (blank or "yes") means "go by the dates".
+function isSaleLive(row, now = new Date()) {
+    const active = (row.Active || '').trim().toLowerCase();
+    if (active === 'no') return false;
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const start = parseSaleDate(row.Start_Date);
+    const end = parseSaleDate(row.End_Date);
+    // A date was typed but couldn't be read: don't guess, fall back to the old rule.
+    if ((row.Start_Date && !start) || (row.End_Date && !end)) {
+        console.warn('Sales: could not read the date on "' + row.Item + '" — using Active instead');
+        return active === 'yes';
+    }
+    if (start && today < start) return false;
+    if (end && today > end) return false;
+    return true;
+}
 
 async function loadSalesItems() {
     const container = document.getElementById('sales-items-container');
@@ -210,7 +251,7 @@ async function loadSalesItems() {
 
     try {
         const rows = parseCSV(await fetchCSV(contentUrl(LOCAL_SALES, GS_SALES, FILENAME_SALES)))
-            .filter(r => (r.Active || '').toLowerCase() === 'yes');
+            .filter(r => isSaleLive(r));
 
         if (!rows.length) {
             container.innerHTML = '<p class="no-content">No active sales right now. Check back soon!</p>';
