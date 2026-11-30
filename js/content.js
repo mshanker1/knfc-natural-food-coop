@@ -43,8 +43,8 @@
  * ============
  * Edit sales.csv — one row per sale item. Columns:
  *   Item | Description | Sale_Price | Regular_Price | Start_Date | End_Date | Active
- * The dates decide what shows: a sale appears from its Start_Date through its
- * End_Date (inclusive) and drops off by itself the next day. Leave Active blank
+ * The End_Date decides what shows: a sale stays up through its End_Date
+ * (inclusive) and drops off by itself the next day. Leave Active blank
  * (or "yes"). Set Active = "no" only to pull a sale early. Upload to your Google
  * Drive folder.
  */
@@ -204,8 +204,8 @@ async function loadAnnouncements() {
 // CSV columns: Item | Description | Sale_Price | Regular_Price | Start_Date | End_Date | Active
 //
 // To update sales: edit sales.csv and upload to your Google Drive folder.
-// Add one row per sale item. Shown automatically from Start_Date through
-// End_Date; Active = "no" hides one early. See isSaleLive() below.
+// Add one row per sale item. Shown until its End_Date has passed;
+// Active = "no" hides one early. See isSaleLive() below.
 // ============================================
 
 // A sale's dates are typed by people ("June 30 2026", "6/30/2026", "2026-06-30"),
@@ -225,22 +225,21 @@ function parseSaleDate(text) {
     return (m < 0 || m > 11 || date.getMonth() !== m || date.getDate() !== d) ? null : date;
 }
 
-// Is this sale on right now? The dates decide, so a finished sale drops off by
-// itself the day after its End_Date, and a future one waits for its Start_Date.
+// Should this sale be shown? The End_Date decides: a sale stays up through its
+// last day and drops off by itself the next morning. Start_Date does not hide
+// anything, so a sale can be added ahead of time and shown while it's coming up.
 // Active = "no" is still an off switch for pulling a sale early. Anything else
-// (blank or "yes") means "go by the dates".
+// (blank or "yes") means "go by the End_Date".
 function isSaleLive(row, now = new Date()) {
     const active = (row.Active || '').trim().toLowerCase();
     if (active === 'no') return false;
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const start = parseSaleDate(row.Start_Date);
     const end = parseSaleDate(row.End_Date);
-    // A date was typed but couldn't be read: don't guess, fall back to the old rule.
-    if ((row.Start_Date && !start) || (row.End_Date && !end)) {
+    // An end date was typed but couldn't be read: don't guess, fall back to the old rule.
+    if (row.End_Date && !end) {
         console.warn('Sales: could not read the date on "' + row.Item + '" — using Active instead');
         return active === 'yes';
     }
-    if (start && today < start) return false;
     if (end && today > end) return false;
     return true;
 }
@@ -261,7 +260,7 @@ async function loadSalesItems() {
         container.innerHTML = rows.map(r => {
             const hasDiscount = r.Regular_Price && r.Regular_Price !== r.Sale_Price;
             const dates = (r.Start_Date && r.End_Date)
-                ? `${esc(r.Start_Date)} – ${esc(r.End_Date)}`
+                ? (r.Start_Date.trim() === r.End_Date.trim() ? esc(r.End_Date) : `${esc(r.Start_Date)} – ${esc(r.End_Date)}`)
                 : (r.End_Date ? `Through ${esc(r.End_Date)}` : '');
             return `
                 <article class="sale-card">

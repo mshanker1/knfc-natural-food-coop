@@ -29,7 +29,7 @@ The only files you ever edit are the four below. Each lives in the **KNFC Websit
 | **highlights.csv** | Staff picks on the Products page | Monthly | Department, Item_Name, Description, Why_We_Love_It, Active (yes/no) |
 | **education.csv** | Articles in the "Learn" section | As needed | Title, Content, Category, Active (yes/no) |
 
-**The golden rule:** set a row's `Active` column to **no** to hide it, **yes** to show it. You never need to delete rows — just switch the flag. **Exception: sales.** Sales go by their `Start_Date` and `End_Date` instead, so there is no flag to switch — see the sales section.
+**The golden rule:** set a row's `Active` column to **no** to hide it, **yes** to show it. You never need to delete rows — just switch the flag. **Exception: sales.** Sales go by their `End_Date` instead, so there is no flag to switch — see the sales section.
 
 **How to update any file (3 steps):**
 1. Download the file from the Google Drive folder
@@ -108,7 +108,7 @@ If "Manage versions" isn't available:
 
 ### 1. sales.csv
 
-One row per sale item. A sale shows on the website from its `Start_Date` through its `End_Date` (including that last day) and disappears by itself the next day. Update this monthly (or whenever a new sale is planned).
+One row per sale item. A sale shows on the website as soon as the row is uploaded, and disappears by itself the day after its `End_Date` (the last day still counts). Update this monthly (or whenever a new sale is planned).
 
 **Columns (in this order):**
 
@@ -124,7 +124,7 @@ One row per sale item. A sale shows on the website from its `Start_Date` through
 
 **Tips:**
 - Add one row per sale item — there is no limit on how many active rows you can have
-- You do **not** need to switch a sale off when it ends — it drops off the website the day after its `End_Date`. Set `Active` to `no` only to pull a sale *before* its end date. Write dates like `June 30 2026` or `2026-06-30`. A sale with a `Start_Date` in the future stays hidden until that day.
+- You do **not** need to switch a sale off when it ends — it drops off the website the day after its `End_Date`. Set `Active` to `no` only to pull a sale *before* its end date. Write dates like `June 30 2026` or `2026-06-30`. The `Start_Date` is only shown to shoppers — it doesn't hide a sale, so you can upload an upcoming sale early.
 - Prices appear exactly as typed, so include the `$`
 - `Regular_Price` is optional but useful — it shows crossed out next to the sale price
 - Dates are optional but help staff remember when sales started/ended
